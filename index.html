@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise Child Care Center — openings desk</title>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="site.js"></script>
+</head><body>
+<header class="top"><h1>Sunrise Child Care Center <span class="badge">Demo provider</span></h1>
+<p id="provider-meta">Loading provider details…</p></header>
+<main>
+<section aria-label="Openings"><h2>Openings</h2><div id="board"></div></section>
+<section class="card" aria-label="Reserve a tour"><h2>Reserve a tour</h2>
+<p>Contact details stay on this site. The coordination desk receives only a reference code.</p>
+<label>Name <input id="tour-name" autocomplete="name"></label>
+<label>Phone <input id="tour-phone" autocomplete="tel"></label>
+<label>Opening <select id="tour-vacancy"></select></label>
+<p><button id="tour-book">Reserve tour</button></p>
+<p id="tour-result" role="status"></p></section>
+<section class="card" aria-label="Provider tools"><h2>Provider tools (demo)</h2>
+<p>Changes are saved in this browser; use Export + redeploy to publish.</p>
+<div id="ops"></div>
+<p><button class="secondary" id="export">Export vacancies.json</button></p>
+<pre id="export-out" style="white-space:pre-wrap"></pre></section>
+</main>
+
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask Sunrise Child Care Center</h2>
+  <p>Optional AI assistant. Everything on this page works without an AI key; connect a free OpenRouter/Otari account or paste a key only if you want to ask in chat.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+<footer>Demo provider — fictional institution, seeded vacancies. License number is provider-reported, not verified. Fees are bands, not quotes.</footer>
+<script type="module" src="app.js"></script>
+</body></html>

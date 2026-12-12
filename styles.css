@@ -1,0 +1,19 @@
+
+:root { --ns-primary: #b45309; --ns-accent: #b45309; --ink: #1f2937; --muted: #6b7280; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); margin: 0; background: #fffaf3; }
+header.top { background: #b45309; color: #fff; padding: 1rem; }
+header.top h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
+.badge { background: #fff3; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; }
+main { max-width: 880px; margin: 0 auto; padding: 1rem; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 1rem; margin: .6rem 0; }
+.card.expired { opacity: .55; }
+.fresh { color: #15803d; font-weight: 600; } .aging { color: #b45309; font-weight: 600; }
+.expiring { color: #b91c1c; font-weight: 700; } .expired-t { color: #6b7280; font-weight: 600; }
+button { background: #b45309; color: #fff; border: 0; border-radius: 10px; padding: .5rem 1rem; cursor: pointer; }
+button.secondary { background: #e5e7eb; color: var(--ink); }
+input, select { padding: .45rem; border: 1px solid #d1d5db; border-radius: 8px; margin: .2rem; }
+label { font-size: .9rem; color: var(--muted); }
+.preview { background: #ecfdf5; border: 1px dashed #059669; border-radius: 10px; padding: .6rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+footer { color: var(--muted); font-size: .85rem; padding: 1rem; max-width: 880px; margin: 0 auto; }
+.assistant { max-width: 880px; margin: 1rem auto; padding: 0 1rem; }

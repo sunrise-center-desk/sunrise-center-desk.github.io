@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sunrise_center",
+      "front_man": "provider_desk",
+      "aliases": [
+        "sunrise_center",
+        "provider_desk"
+      ],
+      "url": "sunrise_center"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

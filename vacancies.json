@@ -1,0 +1,115 @@
+{
+  "provider": {
+    "id": "sunrise-center",
+    "name": "Sunrise Child Care Center",
+    "type": "center",
+    "zone": "north",
+    "license_no": "LIC-DEMO-1042",
+    "languages": [
+      "en",
+      "es"
+    ],
+    "accepts_subsidy": true,
+    "fee_band": "$$"
+  },
+  "vacancies": [
+    {
+      "id": "sun-toddler-01",
+      "age_band": "toddler",
+      "spots": 2,
+      "subsidy_spots": 1,
+      "schedule": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "day_length": "full",
+      "available_from": "2026-12-26",
+      "published_at": "2026-12-10T11:17:00.037Z",
+      "expires_at": "2026-12-24T11:17:00.037Z",
+      "waitlist_open": true,
+      "waitlist_length": 1,
+      "tour_slots": [
+        {
+          "id": "sun-t1",
+          "starts_at": "2026-12-14T11:17:00.037Z",
+          "capacity": 2,
+          "booked": 0
+        },
+        {
+          "id": "sun-t2",
+          "starts_at": "2026-12-16T11:17:00.037Z",
+          "capacity": 2,
+          "booked": 2
+        },
+        {
+          "id": "sun-t3",
+          "starts_at": "2026-12-18T11:17:00.037Z",
+          "capacity": 2,
+          "booked": 0
+        }
+      ],
+      "notes": "Toddler room, two teachers, outdoor play daily."
+    },
+    {
+      "id": "sun-preschool-wl",
+      "age_band": "preschool",
+      "spots": 0,
+      "subsidy_spots": 0,
+      "schedule": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "day_length": "full",
+      "available_from": "2027-01-11",
+      "published_at": "2026-12-07T11:17:00.037Z",
+      "expires_at": "2026-12-21T11:17:00.037Z",
+      "waitlist_open": true,
+      "waitlist_length": 2,
+      "tour_slots": [
+        {
+          "id": "sun-t4",
+          "starts_at": "2026-12-17T11:17:00.037Z",
+          "capacity": 2,
+          "booked": 0
+        }
+      ],
+      "notes": "Preschool waitlist."
+    },
+    {
+      "id": "sun-infant-01",
+      "age_band": "infant",
+      "spots": 1,
+      "subsidy_spots": 0,
+      "schedule": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "day_length": "full",
+      "available_from": "2026-12-19",
+      "published_at": "2026-11-29T11:17:00.037Z",
+      "expires_at": "2026-12-13T06:17:00.037Z",
+      "waitlist_open": true,
+      "waitlist_length": 0,
+      "tour_slots": [
+        {
+          "id": "sun-t5",
+          "starts_at": "2026-12-13T11:17:00.037Z",
+          "capacity": 2,
+          "booked": 0
+        }
+      ],
+      "notes": "One infant opening, confirm fast."
+    }
+  ],
+  "generated_at": "2026-12-12T11:17:00.062Z",
+  "demo_seed": true
+}

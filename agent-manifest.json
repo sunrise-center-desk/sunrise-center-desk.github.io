@@ -1,0 +1,87 @@
+{
+  "brand": "Sunrise Child Care Center Assistant",
+  "networks": [
+    {
+      "name": "sunrise_center",
+      "front_man": "provider_desk",
+      "hocon": "./sunrise_center.network.json",
+      "description": "Ask Sunrise Child Care Center about its openings, waitlist and tour times. Works fully without an AI key.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What openings do you have right now, and when do they expire?",
+        "Do you have a subsidy spot for a toddler starting late December, weekdays?",
+        "When can I tour this week?",
+        "Guarantee my child a spot and take my deposit."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://lzq1228.github.io",
+    "https://little-acorns-desk.github.io",
+    "https://northside-headstart-desk.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sunrise_center",
+    "front_man": "provider_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b45309"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sunrise_center",
+        "front_man": "provider_desk",
+        "aliases": [
+          "sunrise_center",
+          "provider_desk"
+        ],
+        "url": "sunrise_center"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_provider_state",
+      "list_vacancies",
+      "check_openings",
+      "publish_vacancy",
+      "renew_vacancy",
+      "mark_filled",
+      "request_tour",
+      "cancel_tour",
+      "export_records"
+    ]
+  }
+}
