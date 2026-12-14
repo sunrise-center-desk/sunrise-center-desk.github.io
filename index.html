@@ -2,24 +2,47 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sunrise Child Care Center — openings desk</title>
+<meta name="description" content="Sunrise Child Care Center publishes its own childcare openings with expiry times. Reserve a tour here; contact details stay on this site.">
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="site.js"></script>
 </head><body>
-<header class="top"><h1>Sunrise Child Care Center <span class="badge">Demo provider</span></h1>
-<p id="provider-meta">Loading provider details…</p></header>
+<header class="top"><div class="wrap"><h1>Sunrise Child Care Center <span class="badge">Demo provider</span></h1>
+<p id="provider-meta">Loading provider details…</p>
+<p>We publish our own openings here. They expire on their own, so what you see is current.</p></div></header>
 <main>
-<section aria-label="Openings"><h2>Openings</h2><div id="board"></div></section>
-<section class="card" aria-label="Reserve a tour"><h2>Reserve a tour</h2>
+<section aria-labelledby="board-heading"><h2 id="board-heading">Openings</h2><div id="board"></div></section>
+<section class="card" id="reserve" aria-labelledby="reserve-heading"><h2 id="reserve-heading" style="margin-top:0">Reserve a tour or join a waitlist</h2>
 <p>Contact details stay on this site. The coordination desk receives only a reference code.</p>
+<div id="prefill-note" role="status"></div>
 <label>Name <input id="tour-name" autocomplete="name"></label>
 <label>Phone <input id="tour-phone" autocomplete="tel"></label>
 <label>Opening <select id="tour-vacancy"></select></label>
-<p><button id="tour-book">Reserve tour</button></p>
-<p id="tour-result" role="status"></p></section>
-<section class="card" aria-label="Provider tools"><h2>Provider tools (demo)</h2>
-<p>Changes are saved in this browser; use Export + redeploy to publish.</p>
-<div id="ops"></div>
-<p><button class="secondary" id="export">Export vacancies.json</button></p>
+<label>Tour time <select id="tour-slot"></select></label>
+<p><button id="tour-book">Reserve tour</button>
+<button class="secondary" id="waitlist-join">Join waitlist instead</button></p>
+<div id="tour-result" role="status"></div>
+<fieldset><legend>Cancel a tour</legend>
+<label>Reference code <input id="cancel-code" placeholder="FO-…-……" autocomplete="off"></label>
+<button class="secondary" id="tour-cancel">Cancel tour</button>
+<p id="cancel-note" role="status"></p></fieldset>
+</section>
+<section class="card" aria-labelledby="ops-heading"><h2 id="ops-heading" style="margin-top:0">Provider tools (demo)</h2>
+<p class="meta">Changes are saved in this browser; use Export + redeploy (or the provider kit) to publish. Nothing here needs an account or a key.</p>
+<fieldset><legend>Publish an opening</legend>
+<label>Age band <select id="pub-age"><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="twos">Twos</option><option value="preschool">Preschool</option><option value="pre_k">Pre-K</option></select></label>
+<label>Spots <input id="pub-spots" type="number" min="0" max="30" value="1"></label>
+<label>Subsidy spots <input id="pub-subsidy" type="number" min="0" max="30" value="0"></label>
+<label>Available from <input id="pub-from" type="date"></label>
+<label>Valid days <select id="pub-valid"><option>7</option><option selected>14</option><option>21</option></select></label>
+<label>Note <input id="pub-notes" placeholder="Short public note"></label>
+<p id="pub-preview" class="meta"></p>
+<p><button id="publish">Publish opening</button></p>
+<p id="publish-note" role="status"></p></fieldset>
+<h3>Tour requests inbox</h3><div id="inbox"></div>
+<h3>Waitlist</h3><div id="waitlist-view"></div>
+<h3>Activity</h3><div id="activity"></div>
+<p><button class="secondary" id="export-json">Export vacancies.json</button>
+<button class="secondary" id="export-csv">Export requests CSV</button></p>
 <pre id="export-out" style="white-space:pre-wrap"></pre></section>
 </main>
 
@@ -37,6 +60,6 @@
     <div data-ns-slot="settings"></div>
   </div>
 </section>
-<footer>Demo provider — fictional institution, seeded vacancies. License number is provider-reported, not verified. Fees are bands, not quotes.</footer>
+<footer><p>Demo provider — fictional institution, seeded vacancies anchored to your visit. License number is provider-reported, not verified. Fees are bands, not quotes. This desk is part of the First Opening demo network; inventory never leaves this site.</p></footer>
 <script type="module" src="app.js"></script>
 </body></html>

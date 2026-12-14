@@ -1,7 +1,7 @@
 
 // Shared read for partner sites: check_openings with coarsened counts.
 // Runs in a hidden frame on this origin; reads seed data only, no page state.
-import { matchOpenings, seedProviders } from "../core.js";
+import { matchOpenings, seedProviders, coarsenSpots, subsidyState, waitlistBand } from "../core.js";
 
 class BridgeActions {
   static CALLERS = [
@@ -33,13 +33,12 @@ class BridgeActions {
     const seed = seedProviders()[0];
     const board = matchOpenings(criteria, [seed]);
     const coarse = (r) => ({ age_band: r.vacancy.age_band,
-      spots: r.vacancy.spots >= 3 ? "3+" : String(r.vacancy.spots),
-      subsidy: r.vacancy.subsidy_spots > 0 ? "available" : (r.vacancy.waitlist_open ? "waitlist" : "none"),
+      spots: coarsenSpots(r.vacancy.spots), subsidy: subsidyState(r.vacancy),
       fee_band: r.provider.fee_band, expires_at: r.vacancy.expires_at,
       reasons: r.reasons, cautions: r.cautions });
     return { ok: true, provider: seed.provider.name, fit: board.fit.map(coarse),
       waitlist: board.waitlist.map((r) => ({ ...coarse(r),
-        waitlist_band: r.vacancy.waitlist_length < 3 ? "short" : r.vacancy.waitlist_length <= 6 ? "medium" : "long" })),
+        waitlist_band: waitlistBand(r.vacancy.waitlist_length) })),
       near_miss: board.nearMiss.map((r) => ({ ...coarse(r), whatWouldChange: r.whatWouldChange })) };
   }
 }

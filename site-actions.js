@@ -36,9 +36,18 @@ class SiteActions {
         inputSchema: S({ vacancy_id: str("Vacancy id.") }, ["vacancy_id"]),
         description: "Mark an opening filled or closed. The browser asks the visitor to confirm.",
         execute: (a) => App.page.markFilled(a) },
+      { name: "close_vacancy", effect: "irreversible",
+        inputSchema: S({ vacancy_id: str("Vacancy id.") }, ["vacancy_id"]),
+        description: "Close an opening entirely (expired immediately, waitlist closed). The browser asks the visitor to confirm.",
+        execute: (a) => App.page.closeVacancy(a) },
+      { name: "join_waitlist", effect: "irreversible",
+        inputSchema: S({ vacancy_id: str("Vacancy id."), name: str("Parent name, given on this site only."),
+          phone: str("Parent phone, given on this site only.") }, ["vacancy_id"]),
+        description: "Join this opening's waitlist on this provider's site and return a reference code and position. Contact details stay on this site. The browser asks the visitor to confirm.",
+        execute: (a) => App.page.joinWaitlist(a) },
       { name: "request_tour", effect: "irreversible",
         inputSchema: S({ vacancy_id: str("Vacancy id."), name: str("Parent name, given on this site only."),
-          phone: str("Parent phone, given on this site only."),
+          phone: str("Parent phone, given on this site only."), slot_id: str("Tour slot id, optional."),
           expectedVersion: { type: "integer", minimum: 0 } }, ["vacancy_id"]),
         description: "Reserve a tour on this provider's site and return a reference code. Contact details stay on this site. The browser asks the visitor to confirm.",
         execute: (a) => App.page.requestTour(a) },
@@ -54,7 +63,7 @@ class SiteActions {
   }
 }
 
-import { matchOpenings, seedProviders } from "./core.js";
+import { matchOpenings, seedProviders, coarsenSpots, subsidyState, waitlistBand } from "./core.js";
 import { PEERS } from "./peers.js";
 function checkOpenings(a) {
   const criteria = { age_band: a.age_band, start_date: a.start_window || new Date().toISOString().slice(0, 10),
@@ -63,13 +72,12 @@ function checkOpenings(a) {
   const seed = seedProviders().find((s) => s.provider.id === PEERS.self.id);
   const board = matchOpenings(criteria, [seed]);
   const coarse = (r) => ({ age_band: r.vacancy.age_band,
-    spots: r.vacancy.spots >= 3 ? "3+" : String(r.vacancy.spots),
-    subsidy: r.vacancy.subsidy_spots > 0 ? "available" : (r.vacancy.waitlist_open ? "waitlist" : "none"),
+    spots: coarsenSpots(r.vacancy.spots), subsidy: subsidyState(r.vacancy),
     fee_band: r.provider.fee_band, expires_at: r.vacancy.expires_at,
     reasons: r.reasons, cautions: r.cautions });
   return { ok: true, provider: seed.provider.name, fit: board.fit.map(coarse),
     waitlist: board.waitlist.map((r) => ({ ...coarse(r),
-      waitlist_band: r.vacancy.waitlist_length < 3 ? "short" : r.vacancy.waitlist_length <= 6 ? "medium" : "long" })),
+      waitlist_band: waitlistBand(r.vacancy.waitlist_length) })),
     near_miss: board.nearMiss.map((r) => ({ ...coarse(r), whatWouldChange: r.whatWouldChange })) };
 }
 export const registerActions = SiteActions.registerActions;

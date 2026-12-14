@@ -79,7 +79,9 @@
       "publish_vacancy",
       "renew_vacancy",
       "mark_filled",
+      "close_vacancy",
       "request_tour",
+      "join_waitlist",
       "cancel_tour",
       "export_records"
     ]

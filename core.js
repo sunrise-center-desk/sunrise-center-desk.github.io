@@ -198,17 +198,112 @@ function whatWouldChange(fail, provider, v) {
   }[fail];
 }
 
+// Week-granularity start window, e.g. "week of Dec 29". The exact date the
+// parent picked never crosses to a provider.
+export function startWindowLabel(startISO) {
+  const d = new Date(startISO);
+  if (Number.isNaN(+d)) return "flexible";
+  const monday = new Date(d);
+  monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const label = monday.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return `week of ${label}`;
+}
+
 // The ONLY payload that may cross to a provider agent. Six narrow fields;
 // birthdate/name/address/income have no slot to leak through.
 export function narrowPayload(criteria, requestId) {
   return {
     request_id: requestId,
     age_band: criteria.age_band,
-    start_window: criteria.start_date,
+    start_window: startWindowLabel(criteria.start_date),
     days: [...criteria.days],
     needs_subsidy: !!criteria.needs_subsidy,
     language: criteria.language ?? null,
     zone: criteria.zone,
+  };
+}
+
+// Coarsening for bridge/agent responses (spec §4.5): never finer than the
+// public board, no exact waitlist positions for outsiders.
+export const coarsenSpots = (spots) => (spots >= 3 ? "3+" : String(Math.max(0, spots)));
+export const subsidyState = (v) =>
+  v.subsidy_spots > 0 ? "available" : v.waitlist_open ? "waitlist" : "none";
+export const waitlistBand = (n) => (n < 3 ? "short" : n <= 6 ? "medium" : "long");
+
+// Human countdown: "5d 3h", "19h", "42m", "expired".
+export function formatCountdown(remainMs) {
+  if (remainMs <= 0) return "expired";
+  const mins = Math.round(remainMs / 60000);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+export function postedAgo(publishedISO, now) {
+  const days = Math.floor((now - +new Date(publishedISO)) / DAY);
+  return days <= 0 ? "posted today" : days === 1 ? "posted 1d ago" : `posted ${days}d ago`;
+}
+
+// Subsidy document checklist from situation categories only (spec §3.6).
+// Never asks income figures; framing is preparation, not adjudication.
+export function documentChecklist(situation = {}) {
+  const item = (id, title, where, alternative) => ({ id, title, where, alternative });
+  const items = [
+    item("birth-cert", "Child birth certificate or hospital record",
+      "State vital records office", "Hospital birth record or passport"),
+    item("address", "Proof of address",
+      "Your mailbox", "Utility bill, lease, or benefits letter"),
+    item("photo-id", "Photo ID for each parent or guardian",
+      "DMV or consulate", "Passport or state ID"),
+    item("immunization", "Child immunization record",
+      "Pediatrician or state registry", "Clinic printout or school health form"),
+  ];
+  if (situation.employed) items.push(item("pay-stubs", "Recent pay stubs or employer letter with schedule",
+    "Employer HR", "Offer letter showing start date and hours"));
+  if (situation.job_seeking) items.push(item("job-search", "Job-search log or workforce-center registration",
+    "Local workforce center", "Unemployment benefits letter"));
+  if (situation.in_school) items.push(item("enrollment", "School enrollment and class schedule",
+    "School registrar", "Acceptance letter with term dates"));
+  if (situation.single_parent) items.push(item("household", "Household composition statement",
+    "Self-written, signed", "Benefits case letter listing household"));
+  items.push(situation.has_approval_letter
+    ? item("approval", "Subsidy approval letter", "Your subsidy agency", "Caseworker email confirming approval")
+    : item("application", "Subsidy application receipt",
+        "Apply through your local Child Care Resource & Referral (CCR&R)",
+        "Screenshot or confirmation number from the application portal"));
+  return { framing: "Preparation checklist, not an eligibility determination.", items };
+}
+
+// Validate a whole provider payload before it reaches the board.
+export function validateProviderData(data) {
+  const errors = [];
+  if (!data?.provider?.id) errors.push("missing provider.id");
+  if (data?.provider && !ZONES.includes(data.provider.zone)) errors.push("unknown zone");
+  for (const v of data?.vacancies ?? []) {
+    const r = validateVacancy(v);
+    if (!r.ok) errors.push(`${v.id ?? "?"}: ${r.errors.join(", ")}`);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+// Demo seed timestamps are anchored to generated_at; re-anchor them to the
+// visit time so expiry branches hold whenever a judge opens the page
+// (spec §3.7, disclosed in UI). Real (non-seed) data passes through.
+export function reanchorSeed(data, now = Date.now()) {
+  if (!data?.demo_seed || !data.generated_at) return data;
+  const shift = now - +new Date(data.generated_at);
+  if (!Number.isFinite(shift) || shift === 0) return data;
+  const shiftISO = (iso) => new Date(+new Date(iso) + shift).toISOString();
+  return {
+    ...data,
+    generated_at: new Date(now).toISOString(),
+    vacancies: data.vacancies.map((v) => ({
+      ...v,
+      published_at: shiftISO(v.published_at),
+      expires_at: shiftISO(v.expires_at),
+      available_from: shiftISO(v.available_from).slice(0, 10),
+      tour_slots: (v.tour_slots ?? []).map((s) => ({ ...s, starts_at: shiftISO(s.starts_at) })),
+    })),
   };
 }
 
@@ -241,8 +336,11 @@ export function verifyReferenceCode(code) {
 export function seedProviders(now = Date.now()) {
   const iso = (ms) => new Date(ms).toISOString();
   const date = (ms) => iso(ms).slice(0, 10);
-  const slot = (id, inDays, capacity = 2, booked = 0) =>
-    ({ id, starts_at: iso(now + inDays * DAY), capacity, booked });
+  const slot = (id, inDays, capacity = 2, booked = 0) => {
+    const d = new Date(now + inDays * DAY);
+    d.setUTCHours(17, 0, 0, 0); // 9am Pacific-ish, tidy tour times
+    return { id, starts_at: d.toISOString(), capacity, booked };
+  };
   return [
     {
       provider: { id: "sunrise-center", name: "Sunrise Child Care Center", type: "center",

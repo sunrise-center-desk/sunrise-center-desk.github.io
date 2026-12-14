@@ -26,27 +26,27 @@
         "fri"
       ],
       "day_length": "full",
-      "available_from": "2026-12-26",
-      "published_at": "2026-12-10T11:17:00.037Z",
-      "expires_at": "2026-12-24T11:17:00.037Z",
+      "available_from": "2026-12-28",
+      "published_at": "2026-12-12T01:23:29.306Z",
+      "expires_at": "2026-12-26T01:23:29.306Z",
       "waitlist_open": true,
       "waitlist_length": 1,
       "tour_slots": [
         {
           "id": "sun-t1",
-          "starts_at": "2026-12-14T11:17:00.037Z",
+          "starts_at": "2026-12-16T17:00:00.000Z",
           "capacity": 2,
           "booked": 0
         },
         {
           "id": "sun-t2",
-          "starts_at": "2026-12-16T11:17:00.037Z",
+          "starts_at": "2026-12-18T17:00:00.000Z",
           "capacity": 2,
           "booked": 2
         },
         {
           "id": "sun-t3",
-          "starts_at": "2026-12-18T11:17:00.037Z",
+          "starts_at": "2026-12-20T17:00:00.000Z",
           "capacity": 2,
           "booked": 0
         }
@@ -66,15 +66,15 @@
         "fri"
       ],
       "day_length": "full",
-      "available_from": "2027-01-11",
-      "published_at": "2026-12-07T11:17:00.037Z",
-      "expires_at": "2026-12-21T11:17:00.037Z",
+      "available_from": "2027-01-13",
+      "published_at": "2026-12-09T01:23:29.306Z",
+      "expires_at": "2026-12-23T01:23:29.306Z",
       "waitlist_open": true,
       "waitlist_length": 2,
       "tour_slots": [
         {
           "id": "sun-t4",
-          "starts_at": "2026-12-17T11:17:00.037Z",
+          "starts_at": "2026-12-19T17:00:00.000Z",
           "capacity": 2,
           "booked": 0
         }
@@ -94,15 +94,15 @@
         "fri"
       ],
       "day_length": "full",
-      "available_from": "2026-12-19",
-      "published_at": "2026-11-29T11:17:00.037Z",
-      "expires_at": "2026-12-13T06:17:00.037Z",
+      "available_from": "2026-12-21",
+      "published_at": "2026-12-01T01:23:29.306Z",
+      "expires_at": "2026-12-14T20:23:29.306Z",
       "waitlist_open": true,
       "waitlist_length": 0,
       "tour_slots": [
         {
           "id": "sun-t5",
-          "starts_at": "2026-12-13T11:17:00.037Z",
+          "starts_at": "2026-12-15T17:00:00.000Z",
           "capacity": 2,
           "booked": 0
         }
@@ -110,6 +110,6 @@
       "notes": "One infant opening, confirm fast."
     }
   ],
-  "generated_at": "2026-12-12T11:17:00.062Z",
+  "generated_at": "2026-12-14T01:23:29.328Z",
   "demo_seed": true
 }
