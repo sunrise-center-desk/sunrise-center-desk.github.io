@@ -1,7 +1,8 @@
 
 // Shared read for partner sites: check_openings with coarsened counts.
 // Runs in a hidden frame on this origin; reads seed data only, no page state.
-import { seedProviders, checkOpeningsCoarse } from "../core.js";
+import { seedProviders, checkOpeningsCoarse, reanchorSeed } from "../core.js";
+const CUSTOM_SEED = null;
 
 class BridgeActions {
   static CALLERS = [
@@ -29,7 +30,10 @@ class BridgeActions {
   }
 
   static checkOpenings(a) {
-    return checkOpeningsCoarse(a, seedProviders()[0]);
+    const seed = CUSTOM_SEED
+      ? reanchorSeed(structuredClone(CUSTOM_SEED))
+      : seedProviders()[0];
+    return checkOpeningsCoarse(a, seed);
   }
 }
 export const registerActions = BridgeActions.registerActions;

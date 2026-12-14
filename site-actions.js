@@ -80,10 +80,13 @@ class SiteActions {
   }
 }
 
-import { seedProviders, checkOpeningsCoarse } from "./core.js";
+import { seedProviders, checkOpeningsCoarse, reanchorSeed } from "./core.js";
 import { PEERS } from "./peers.js";
+const CUSTOM_SEED = null;
 function checkOpenings(a) {
-  const seed = seedProviders().find((x) => x.provider.id === PEERS.self.id);
+  const seed = CUSTOM_SEED
+    ? reanchorSeed(structuredClone(CUSTOM_SEED))
+    : seedProviders().find((x) => x.provider.id === PEERS.self.id);
   return checkOpeningsCoarse(a, seed);
 }
 export const registerActions = SiteActions.registerActions;

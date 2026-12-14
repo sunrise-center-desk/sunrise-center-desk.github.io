@@ -4,10 +4,11 @@
 // desk receives a reference code via postMessage (origin-checked there).
 import { seedProviders, freshness, makeReferenceCode, verifyReferenceCode,
   validateVacancy, formatCountdown, postedAgo, coarsenSpots, subsidyState,
-  waitlistBand, DAY_CODES } from "./core.js";
+  waitlistBand, reanchorSeed, DAY_CODES } from "./core.js";
 import { PEERS } from "./peers.js";
 
 const SEED_INDEX = 0;
+const CUSTOM_SEED = null;
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { localStorage.setItem(key, JSON.stringify(value)); },
@@ -20,6 +21,11 @@ const LANG = { en: "English", es: "Spanish" };
 function loadData() {
   const overlay = store.get("fo_provider_overlay", null);
   if (overlay && overlay.edited) return overlay;
+  if (CUSTOM_SEED) {
+    const data = reanchorSeed(structuredClone(CUSTOM_SEED));
+    return { provider: data.provider, vacancies: data.vacancies,
+      demo_seed: !!data.demo_seed, edited: false };
+  }
   const seed = seedProviders()[SEED_INDEX];
   return { provider: seed.provider, vacancies: seed.vacancies, demo_seed: true, edited: false };
 }

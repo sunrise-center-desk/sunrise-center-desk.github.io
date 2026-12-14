@@ -51,5 +51,6 @@ footer { color: var(--muted); font-size: .86rem; padding: 1rem; }
 .checklist li { margin: .45rem 0; }
 @media (max-width: 560px) { header.top h1 { font-size: 1.35rem; } main { padding: .7rem; }
   button { width: auto; } input, select { width: 100%; margin-right: 0; }
-  label { display: block; } }
+  label { display: block; }
+  table { display: block; overflow-x: auto; } td, th { overflow-wrap: anywhere; } }
 @media print { header.top, .assistant, button, footer .noprint { display: none; } body { background: #fff; } }
