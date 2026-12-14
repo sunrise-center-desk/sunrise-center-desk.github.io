@@ -299,7 +299,7 @@ function renderInbox() {
         + '<td><button class="secondary small" data-confirm="' + esc(t.code) + '">Confirm</button> '
         + '<button class="secondary small" data-decline="' + esc(t.code) + '">Decline</button></td></tr>').join("")
       + "</tbody></table>"
-    : "<p>No tour requests yet.</p>";
+    : '<p class="empty">No tour requests yet.</p>';
   document.querySelectorAll("[data-confirm]").forEach((b) => b.addEventListener("click", () =>
     App.page.setTourStatus({ reference_code: b.dataset.confirm, status: "confirmed" })));
   document.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", () =>
@@ -313,14 +313,14 @@ function renderWaitlist() {
       + list.map((w) => "<tr><td>" + esc(w.code) + "</td><td>" + esc(w.vacancy_id) + "</td><td>"
         + w.position + "</td><td>" + esc([w.name, w.phone].filter(Boolean).join(" · ") || "—")
         + "</td><td>" + esc(w.status) + "</td></tr>").join("") + "</tbody></table>"
-    : "<p>No waitlist joins yet.</p>";
+    : '<p class="empty">No waitlist joins yet.</p>';
 }
 
 function renderActivity() {
   const log = store.get("fo_activity", []);
   document.querySelector("#activity").innerHTML = log.length
     ? log.slice(0, 8).map((e) => '<p class="meta">' + esc(e.at.slice(0, 16).replace("T", " ")) + " · " + esc(e.text) + "</p>").join("")
-    : "<p>No activity yet.</p>";
+    : '<p class="empty">No activity yet.</p>';
 }
 
 function returnCode(result, kind) {
