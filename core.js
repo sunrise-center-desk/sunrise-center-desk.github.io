@@ -431,3 +431,133 @@ export function judgeCriteria(now = Date.now()) {
     budget_band: "$$",
   };
 }
+
+// ---- Phase 2: narrow payload enforcement, ledger, coarse bridge check ----
+// The ONLY fields that may cross to a provider (spec §4.5). request_id is a
+// local correlation id for the tour link, never part of a cross-site query.
+export const NARROW_FIELDS = ["age_band", "start_window", "days", "needs_subsidy", "language", "zone"];
+export const DAY_CODES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+const reject = (reason, field) => ({ ok: false, reason, field });
+
+export function validateNarrowPayload(a) {
+  if (!a || typeof a !== "object" || Array.isArray(a)) return reject("Payload must be an object.", "payload");
+  for (const k of Object.keys(a)) {
+    if (!NARROW_FIELDS.includes(k)) return reject(`Field "${k}" is not allowed across sites.`, k);
+  }
+  if (!AGE_BANDS.some((b) => b.code === a.age_band)) return reject("Unknown age_band.", "age_band");
+  if (a.start_window !== undefined && (typeof a.start_window !== "string" || a.start_window.length > 40)) {
+    return reject("start_window must be a short week label.", "start_window");
+  }
+  if (a.days !== undefined && (!Array.isArray(a.days) || a.days.length > 7 ||
+      a.days.some((d) => !DAY_CODES.includes(d)))) return reject("days must be day codes mon-sun.", "days");
+  if (a.needs_subsidy !== undefined && typeof a.needs_subsidy !== "boolean") {
+    return reject("needs_subsidy must be true or false.", "needs_subsidy");
+  }
+  if (a.language !== undefined && a.language !== null &&
+      (typeof a.language !== "string" || a.language.length > 8)) return reject("language must be a short code.", "language");
+  if (a.zone !== undefined && !ZONES.includes(a.zone)) return reject("Unknown zone.", "zone");
+  return { ok: true };
+}
+
+// "week of Dec 29" / "late Dec" / ISO date -> approximate start date.
+// Week granularity is deliberate: the exact day never crosses sites.
+export function parseStartWindow(label, now = Date.now()) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (!label || typeof label !== "string") return today;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) return label;
+  const months = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const m = /(early|mid|late)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})?/i.exec(label);
+  if (!m) return today;
+  const day = m[3] ? Number(m[3]) : m[1]?.toLowerCase() === "late" ? 21 : m[1]?.toLowerCase() === "mid" ? 15 : 1;
+  const year = new Date(now).getUTCFullYear();
+  let d = Date.UTC(year, months[m[2].toLowerCase()], day);
+  if (d < now - 180 * DAY) d = Date.UTC(year + 1, months[m[2].toLowerCase()], day);
+  return new Date(d).toISOString().slice(0, 10);
+}
+
+// Bridge/agent check: narrow payload in, coarsened facts out. Expired
+// vacancies never appear (matchOpenings drops them); counts are bands.
+export function checkOpeningsCoarse(payload, providerData, now = Date.now()) {
+  const valid = validateNarrowPayload(payload ?? {});
+  if (!valid.ok) return valid;
+  const criteria = {
+    age_band: payload.age_band,
+    start_date: parseStartWindow(payload.start_window, now),
+    days: payload.days?.length ? payload.days : ["mon", "tue", "wed", "thu", "fri"],
+    flexible_days: false,
+    needs_subsidy: !!payload.needs_subsidy,
+    language: payload.language || null,
+    zone: payload.zone || providerData.provider.zone,
+  };
+  const board = matchOpenings(criteria, [providerData], now);
+  const coarse = (r) => ({
+    vacancy_id: r.vacancy.id, age_band: r.vacancy.age_band,
+    spots: coarsenSpots(r.vacancy.spots), subsidy: subsidyState(r.vacancy),
+    fee_band: r.provider.fee_band, expires_at: r.vacancy.expires_at,
+    freshness: r.freshness.state, reasons: r.reasons, cautions: r.cautions,
+    tour_times: (r.vacancy.tour_slots ?? [])
+      .filter((s) => s.booked < s.capacity && +new Date(s.starts_at) > now)
+      .map((s) => s.starts_at).slice(0, 4),
+  });
+  return {
+    ok: true, provider: providerData.provider.name, provider_id: providerData.provider.id,
+    fee_band: providerData.provider.fee_band,
+    license: `${providerData.provider.license_no} (provider-reported, not verified)`,
+    fit: board.fit.map(coarse).slice(0, 6),
+    waitlist: board.waitlist.map((r) => ({ ...coarse(r), waitlist_band: waitlistBand(r.vacancy.waitlist_length ?? 0) })).slice(0, 6),
+    near_miss: board.nearMiss.map((r) => ({ ...coarse(r), what_would_change: r.whatWouldChange })).slice(0, 6),
+    note: "Coarsened counts (1, 2, 3+). Pre-check against published rules, not an admission promise.",
+  };
+}
+
+// Disclosure ledger (spec §4.5): budget counts real cross-site asks;
+// repeats of the same ask are cache hits and free.
+export const LEDGER_BUDGET = 12;
+export function ledgerSpent(ledger) {
+  return (ledger?.entries ?? []).filter((e) => !e.cached).length;
+}
+export function recordLedger(ledger, { peer, fields, key, at }) {
+  const next = { budget: ledger?.budget ?? LEDGER_BUDGET, entries: [...(ledger?.entries ?? [])] };
+  const cached = !!key && next.entries.some((e) => e.key === key && !e.cached);
+  if (!cached && ledgerSpent(next) >= next.budget) {
+    return { ok: false, cached: false, remaining: 0, ledger: next,
+      reason: "Disclosure budget for this session is used up; the board still shows published openings." };
+  }
+  next.entries.push({ at: at ?? new Date().toISOString(), peer, fields, key: key ?? null, cached });
+  return { ok: true, cached, remaining: next.budget - ledgerSpent(next), ledger: next };
+}
+
+// Whitelist for set_search_criteria: anything else (birthdate, name, ...)
+// is refused, never stored.
+export function sanitizeCriteria(args) {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return reject("Criteria must be an object.", "criteria");
+  const clean = {};
+  for (const [k, v] of Object.entries(args)) {
+    if (k === "age_band") {
+      if (!AGE_BANDS.some((b) => b.code === v)) return reject("Unknown age_band.", k);
+      clean.age_band = v;
+    } else if (k === "start_date") {
+      if (typeof v !== "string" || Number.isNaN(+new Date(v))) return reject("start_date must be YYYY-MM-DD.", k);
+      clean.start_date = v.slice(0, 10);
+    } else if (k === "days") {
+      if (!Array.isArray(v) || v.length > 7 || v.some((d) => !DAY_CODES.includes(d))) return reject("days must be day codes mon-sun.", k);
+      clean.days = [...new Set(v)];
+    } else if (k === "flexible_days" || k === "needs_subsidy") {
+      if (typeof v !== "boolean") return reject(`${k} must be true or false.`, k);
+      clean[k] = v;
+    } else if (k === "language") {
+      if (v !== null && v !== "" && (typeof v !== "string" || v.length > 8)) return reject("language must be a short code.", k);
+      clean.language = v || null;
+    } else if (k === "zone") {
+      if (!ZONES.includes(v)) return reject("Unknown zone.", k);
+      clean.zone = v;
+    } else if (k === "budget_band") {
+      if (v !== null && v !== "" && !["$", "$$", "$$$"].includes(v)) return reject("budget_band must be $, $$ or $$$.", k);
+      clean.budget_band = v || null;
+    } else {
+      return reject(`Field "${k}" is not a search criterion and is never stored.`, k);
+    }
+  }
+  return { ok: true, criteria: clean };
+}

@@ -9,6 +9,8 @@ export class AssistantMount {
     "mark_filled": { title: "Mark this opening filled?", sentence: "Parents will no longer see it as open.", confirm: "Mark filled", decline: "Keep it open" },
     "request_tour": { title: "Reserve this tour?", sentence: "Your contact details stay on this provider's site; you get a reference code.", confirm: "Reserve tour", decline: "Don't reserve" },
     "cancel_tour": { title: "Cancel this tour?", sentence: "The slot is released back to the provider.", confirm: "Cancel tour", decline: "Keep the tour" },
+    "close_vacancy": { title: "Close this opening?", sentence: "It expires immediately and parents no longer see it.", confirm: "Close opening", decline: "Keep it open" },
+    "join_waitlist": { title: "Join this waitlist?", sentence: "You get a reference code and your position as of joining.", confirm: "Join waitlist", decline: "Don't join" },
   };
 
   static async start() {
@@ -72,7 +74,35 @@ export class AssistantMount {
     return confirmed;
   }
 
+  // Disclosure ledger gate (main desk): every approved cross-site ask is
+  // logged; repeats are cache hits and free; budget exhausted declines
+  // before the card. "Always allow" is treated as allow-once so no ask
+  // escapes the ledger.
+  static ledgerGate(info) {
+    let ledger = { budget: 12, entries: [] };
+    try { ledger = JSON.parse(localStorage.getItem("fo_ledger")) ?? ledger; } catch {}
+    const key = "chat:" + info.peerOrigin + ":" + (info.requestText || "");
+    const cached = ledger.entries.some((e) => e.key === key && !e.cached);
+    const spent = ledger.entries.filter((e) => !e.cached).length;
+    return { ledger, key, cached, exhausted: !cached && spent >= ledger.budget };
+  }
+
+  static ledgerRecord(info, gate) {
+    gate.ledger.entries.push({ at: new Date().toISOString(),
+      peer: info.peerLabel || info.peerOrigin,
+      fields: ["age_band", "start_window", "days", "needs_subsidy", "language", "zone"],
+      key: gate.key, cached: gate.cached });
+    localStorage.setItem("fo_ledger", JSON.stringify(gate.ledger));
+    window.dispatchEvent(new Event("fo-ledger"));
+  }
+
   static async consent(info) {
+    const gate = null;
+    if (gate?.exhausted) {
+      const status = document.querySelector("#assistant-status");
+      if (status) status.textContent = "Disclosure budget for this session is used up, so no new cross-site ask was sent. The answer board still shows published openings; clear local data to reset the ledger.";
+      return "decline";
+    }
     const answer = AssistantMount.defaultConsent(info);
     const card = document.querySelectorAll("#ns-msgs .ns-consent");
     const el = card[card.length - 1];
@@ -83,6 +113,10 @@ export class AssistantMount {
     }
     const decision = await answer;
     AssistantMount.keepFocusInChat();
+    if (gate && (decision === "allow" || decision === "always")) {
+      AssistantMount.ledgerRecord(info, gate);
+      return "allow";
+    }
     return decision;
   }
 

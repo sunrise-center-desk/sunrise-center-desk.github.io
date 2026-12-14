@@ -1,7 +1,7 @@
 
 // Shared read for partner sites: check_openings with coarsened counts.
 // Runs in a hidden frame on this origin; reads seed data only, no page state.
-import { matchOpenings, seedProviders, coarsenSpots, subsidyState, waitlistBand } from "../core.js";
+import { seedProviders, checkOpeningsCoarse } from "../core.js";
 
 class BridgeActions {
   static CALLERS = [
@@ -19,27 +19,17 @@ class BridgeActions {
       callerOrigins: BridgeActions.CALLERS,
       inputSchema: { type: "object", additionalProperties: false, properties: {
         age_band: { type: "string", enum: ["infant", "toddler", "twos", "preschool", "pre_k"] },
-        start_window: { type: "string" }, days: { type: "array", items: { type: "string" } },
-        needs_subsidy: { type: "boolean" }, language: { type: "string" }, zone: { type: "string" } } },
+        start_window: { type: "string" },
+        days: { type: "array", items: { type: "string", enum: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] } },
+        needs_subsidy: { type: "boolean" }, language: { type: "string" },
+        zone: { type: "string", enum: ["north", "central", "south", "east", "west"] } },
+        required: ["age_band"] },
       execute: BridgeActions.checkOpenings,
     });
   }
 
   static checkOpenings(a) {
-    const criteria = { age_band: a.age_band,
-      start_date: a.start_window || new Date().toISOString().slice(0, 10),
-      days: a.days || ["mon", "tue", "wed", "thu", "fri"], flexible_days: false,
-      needs_subsidy: !!a.needs_subsidy, language: a.language || null, zone: a.zone || "north" };
-    const seed = seedProviders()[0];
-    const board = matchOpenings(criteria, [seed]);
-    const coarse = (r) => ({ age_band: r.vacancy.age_band,
-      spots: coarsenSpots(r.vacancy.spots), subsidy: subsidyState(r.vacancy),
-      fee_band: r.provider.fee_band, expires_at: r.vacancy.expires_at,
-      reasons: r.reasons, cautions: r.cautions });
-    return { ok: true, provider: seed.provider.name, fit: board.fit.map(coarse),
-      waitlist: board.waitlist.map((r) => ({ ...coarse(r),
-        waitlist_band: waitlistBand(r.vacancy.waitlist_length) })),
-      near_miss: board.nearMiss.map((r) => ({ ...coarse(r), whatWouldChange: r.whatWouldChange })) };
+    return checkOpeningsCoarse(a, seedProviders()[0]);
   }
 }
 export const registerActions = BridgeActions.registerActions;

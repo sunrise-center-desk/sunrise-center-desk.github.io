@@ -3,7 +3,8 @@
 // Contact details live only in this origin's localStorage; the coordination
 // desk receives a reference code via postMessage (origin-checked there).
 import { seedProviders, freshness, makeReferenceCode, verifyReferenceCode,
-  validateVacancy, formatCountdown, postedAgo } from "./core.js";
+  validateVacancy, formatCountdown, postedAgo, coarsenSpots, subsidyState,
+  waitlistBand, DAY_CODES } from "./core.js";
 import { PEERS } from "./peers.js";
 
 const SEED_INDEX = 0;
@@ -45,13 +46,28 @@ export class App {
           waitlist: store.get("fo_waitlist", []).length } };
     },
 
+    // Agent-facing list: coarsened counts, same as the bridge. The page
+    // board itself reads App.page.data directly (provider's own view).
     listVacancies() {
       const now = Date.now();
       return { ok: true, provider: App.page.data.provider,
-        vacancies: App.page.data.vacancies.map((v) => ({ ...v, freshness: freshness(v, now).state })) };
+        vacancies: App.page.data.vacancies.map((v) => ({
+          id: v.id, age_band: v.age_band, spots: coarsenSpots(v.spots),
+          subsidy: subsidyState(v), schedule: v.schedule, day_length: v.day_length,
+          available_from: v.available_from, published_at: v.published_at,
+          expires_at: v.expires_at, freshness: freshness(v, now).state,
+          waitlist_open: v.waitlist_open, waitlist_band: waitlistBand(v.waitlist_length || 0),
+          tour_times: (v.tour_slots || []).filter((t) => t.booked < t.capacity && +new Date(t.starts_at) > now)
+            .map((t) => t.starts_at), notes: v.notes })) };
     },
 
     publishVacancy(args) {
+      if (args.days !== undefined && (!Array.isArray(args.days) || args.days.some((d) => !DAY_CODES.includes(d)))) {
+        return { ok: false, reason: "days must be day codes mon-sun.", field: "days" };
+      }
+      if (!Number.isInteger(args.spots) || args.spots < 0 || args.spots > 30) {
+        return { ok: false, reason: "spots must be 0-30.", field: "spots" };
+      }
       const now = Date.now();
       const v = { id: "vac-" + Math.random().toString(36).slice(2, 8),
         age_band: args.age_band, spots: args.spots, subsidy_spots: args.subsidy_spots || 0,
@@ -62,7 +78,7 @@ export class App {
         waitlist_open: true, waitlist_length: 0,
         tour_slots: [2, 4, 6].map((d, i) => ({ id: "slot-" + i,
           starts_at: new Date(now + d * 86400000).toISOString(), capacity: 2, booked: 0 })),
-        notes: args.notes || "" };
+        notes: String(args.notes || "").slice(0, 200) };
       const check = validateVacancy(v);
       if (!check.ok) return { ok: false, reason: "Invalid opening: " + check.errors.join(", "), field: "vacancy" };
       App.page.data.vacancies.push(v);
@@ -191,12 +207,15 @@ export class App {
       return { ok: true, reference_code: args.reference_code, status: args.status };
     },
 
-    exportRecords() {
+    // Contact details never go to the agent: only the page's own export
+    // buttons pass include_contacts. The agent action cannot.
+    exportRecords(args = {}) {
       const tours = store.get("fo_tours", []);
       const waitlist = store.get("fo_waitlist", []);
+      const contact = (x) => args.include_contacts ? x || "" : "";
       const csvRows = [["kind", "reference_code", "vacancy_id", "tour_at", "name", "phone", "status", "at"]];
-      for (const t of tours) csvRows.push(["tour", t.code, t.vacancy_id, t.tour_at || "", t.name || "", t.phone || "", t.status, t.at]);
-      for (const w of waitlist) csvRows.push(["waitlist", w.code, w.vacancy_id, "", w.name || "", w.phone || "", w.status, w.at]);
+      for (const t of tours) csvRows.push(["tour", t.code, t.vacancy_id, t.tour_at || "", contact(t.name), contact(t.phone), t.status, t.at]);
+      for (const w of waitlist) csvRows.push(["waitlist", w.code, w.vacancy_id, "", contact(w.name), contact(w.phone), w.status, w.at]);
       const csv = csvRows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
       return { ok: true,
         vacancies_json: { provider: App.page.data.provider, vacancies: App.page.data.vacancies,
@@ -381,12 +400,12 @@ if (typeof window !== "undefined") {
     URL.revokeObjectURL(a.href);
   };
   document.querySelector("#export-json").addEventListener("click", () => {
-    const out = App.page.exportRecords();
+    const out = App.page.exportRecords({ include_contacts: true });
     document.querySelector("#export-out").textContent = JSON.stringify(out.vacancies_json, null, 2);
     download("vacancies.json", JSON.stringify(out.vacancies_json, null, 2), "application/json");
   });
   document.querySelector("#export-csv").addEventListener("click", () => {
-    const out = App.page.exportRecords();
+    const out = App.page.exportRecords({ include_contacts: true });
     document.querySelector("#export-out").textContent = out.requests_csv;
     download("requests.csv", out.requests_csv, "text/csv");
   });
