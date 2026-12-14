@@ -493,6 +493,8 @@ export function checkOpeningsCoarse(payload, providerData, now = Date.now()) {
   const board = matchOpenings(criteria, [providerData], now);
   const coarse = (r) => ({
     vacancy_id: r.vacancy.id, age_band: r.vacancy.age_band,
+    languages: [...r.provider.languages],
+    language_match: criteria.language ? r.provider.languages.includes(criteria.language) : null,
     spots: coarsenSpots(r.vacancy.spots), subsidy: subsidyState(r.vacancy),
     fee_band: r.provider.fee_band, expires_at: r.vacancy.expires_at,
     freshness: r.freshness.state, reasons: r.reasons, cautions: r.cautions,
@@ -502,6 +504,8 @@ export function checkOpeningsCoarse(payload, providerData, now = Date.now()) {
   });
   return {
     ok: true, provider: providerData.provider.name, provider_id: providerData.provider.id,
+    languages: [...providerData.provider.languages],
+    language_match: criteria.language ? providerData.provider.languages.includes(criteria.language) : null,
     fee_band: providerData.provider.fee_band,
     license: `${providerData.provider.license_no} (provider-reported, not verified)`,
     fit: board.fit.map(coarse).slice(0, 6),
